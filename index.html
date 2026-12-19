@@ -182,6 +182,145 @@
       gap: 6px;
       margin-top: 10px;
     }
+
+    /* Tab chuyển đổi Lập trình / Hướng dẫn */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+    .tab-btn {
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 8px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .tab-btn.active {
+      background: #0f172a;
+      color: #fff;
+    }
+    .hidden { display: none; }
+
+    /* Ô nhập nhanh 1 lệnh tùy ý */
+    .cmd-input-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .cmd-input-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .cmd-input-row input:focus {
+      outline: none;
+      border-color: #0284c7;
+      background: #fff;
+    }
+
+    /* Khu vực hướng dẫn cho người mới */
+    .guide-box {
+      max-height: 455px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #334155;
+      padding-right: 4px;
+    }
+    .guide-box h3 {
+      margin: 12px 0 6px;
+      font-size: 13px;
+      color: #0f172a;
+    }
+    .guide-box h3:first-child { margin-top: 0; }
+    .guide-steps {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin: 0 0 10px;
+    }
+    .guide-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      margin-bottom: 5px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+    .guide-item code {
+      font-family: ui-monospace, monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #0369a1;
+    }
+    .btn-insert {
+      padding: 3px 8px;
+      font-size: 11px;
+      background: #e0f2fe;
+      color: #0369a1;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .btn-insert:hover { background: #bae6fd; }
+
+    /* Thanh Mini Game ăn điểm */
+    .game-bar {
+      margin-top: 10px;
+      padding: 9px 10px;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-radius: 10px;
+      font-size: 12px;
+      color: #78350f;
+    }
+    .game-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .game-score {
+      font-weight: 700;
+      font-family: ui-monospace, monospace;
+      color: #b45309;
+    }
+    .game-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 7px;
+    }
+    .chip {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: #92400e;
+      cursor: pointer;
+    }
+    .chip.done {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #166534;
+      text-decoration: line-through;
+    }
   </style>
 </head>
 <body>
@@ -229,23 +368,123 @@
         <button class="btn-quick" onclick="addCmd('home', [])">Về gốc</button>
         <button class="btn-quick" onclick="addCmd('land', [])">Hạ cánh</button>
       </div>
+
+      <!-- Mini Game ăn điểm -->
+      <div class="game-bar">
+        <div class="game-top">
+          <div>
+            <b>Mini Game ăn điểm</b> &nbsp;
+            <span class="game-score">Điểm: <span id="gScore">0</span> | Đã ăn: <span id="gCount">0/0</span></span>
+          </div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button class="btn-quick" style="background:#f59e0b;color:#fff;border:none;" onclick="startMiniGame()">Tạo điểm mới</button>
+            <button class="btn-quick" onclick="insertHintCode()">Code gợi ý</button>
+            <button class="btn-quick" onclick="clearMiniGame()">Tắt</button>
+          </div>
+        </div>
+        <div id="gameChips" class="game-chips"></div>
+      </div>
     </div>
 
-    <!-- CỘT PHẢI: CODE PYTHON & LOG -->
+    <!-- CỘT PHẢI: CODE TÙY Ý & HƯỚNG DẪN -->
     <div class="card">
-      <div class="toolbar">
-        <select id="preset" onchange="loadPreset()">
-          <option value="square">Mẫu 1: Bay hình vuông 3D</option>
-          <option value="triangle">Mẫu 2: Bay hình tam giác</option>
-          <option value="goto">Mẫu 3: Tuần tra tọa độ 3D</option>
-          <option value="stair">Mẫu 4: Leo bậc thang cao dần</option>
-        </select>
-        <button class="btn-run" onclick="runCode()">▶ Chạy code</button>
-        <button class="btn-reset" onclick="resetUAV()">↺ Đặt lại</button>
+      <div class="tabs">
+        <button id="tabCodeBtn" class="tab-btn active" onclick="switchTab('code')">Tự lập trình UAV</button>
+        <button id="tabGuideBtn" class="tab-btn" onclick="switchTab('guide')">Hướng dẫn code</button>
       </div>
 
-      <textarea id="editor" spellcheck="false"></textarea>
-      <div id="log">Nhấn "Chạy code" để xem UAV bay trong không gian 3D.</div>
+      <!-- TAB 1: NHẬP CODE TÙY Ý -->
+      <div id="panelCode">
+        <div class="toolbar">
+          <select id="preset" onchange="loadPreset()">
+            <option value="square">Mẫu 1: Bay hình vuông 3D</option>
+            <option value="triangle">Mẫu 2: Bay hình tam giác</option>
+            <option value="goto">Mẫu 3: Tuần tra tọa độ 3D</option>
+            <option value="stair">Mẫu 4: Leo bậc thang cao dần</option>
+            <option value="custom">Tự viết code (Tùy ý)</option>
+          </select>
+          <button class="btn-run" onclick="runCode()">▶ Chạy code</button>
+          <button class="btn-reset" onclick="resetUAV()">↺ Đặt lại</button>
+          <button class="btn-quick" onclick="clearEditor()" title="Xóa trắng để tự gõ">Xóa trắng</button>
+        </div>
+
+        <textarea id="editor" spellcheck="false" placeholder="Gõ code điều khiển UAV tại đây..."></textarea>
+
+        <!-- Nhập nhanh 1 lệnh tùy ý (chạy ngay mà không xóa vị trí hiện tại) -->
+        <div class="cmd-input-row">
+          <input id="quickCmd" type="text" placeholder="Nhập 1 lệnh nhanh, ví dụ: uav.goto(5, -3, 4)"
+                 onkeydown="if(event.key==='Enter') runQuickCommand()" />
+          <button class="btn-run" onclick="runQuickCommand()">Bay ngay</button>
+        </div>
+
+        <div id="log">Nhấn "Chạy code" để chạy kịch bản, hoặc gõ 1 lệnh nhanh ở ô phía trên.</div>
+      </div>
+
+      <!-- TAB 2: HƯỚNG DẪN DỄ HIỂU -->
+      <div id="panelGuide" class="guide-box hidden">
+        <h3>1. Công thức 3 bước để cho UAV bay</h3>
+        <div class="guide-steps">
+          <b>Bước 1:</b> Cất cánh trước → <code>uav.takeoff(4)</code><br>
+          <b>Bước 2:</b> Di chuyển tùy ý → <code>uav.forward(5)</code>, <code>uav.goto(3, 4, 5)</code><br>
+          <b>Bước 3:</b> Hạ cánh an toàn → <code>uav.land()</code>
+        </div>
+
+        <h3>2. Quy ước tọa độ 3D</h3>
+        <p style="margin:0 0 8px">
+          <b>X</b>: trái (−) / phải (+) &nbsp;|&nbsp;
+          <b>Y</b>: sau (−) / trước (+) &nbsp;|&nbsp;
+          <b>Z</b>: độ cao tính từ mặt đất (mét).
+        </p>
+
+        <h3>3. Danh sách lệnh cơ bản (bấm "Chèn" để thêm vào code)</h3>
+        <div class="guide-item">
+          <div><code>uav.takeoff(4)</code><br><small>Cất cánh thẳng đứng lên độ cao 4m.</small></div>
+          <button class="btn-insert" onclick="insertCmd('uav.takeoff(4)')">Chèn</button>
+        </div>
+        <div class="guide-item">
+          <div><code>uav.land()</code><br><small>Hạ cánh xuống mặt đất (Z = 0).</small></div>
+          <button class="btn-insert" onclick="insertCmd('uav.land()')">Chèn</button>
+        </div>
+        <div class="guide-item">
+          <div><code>uav.forward(5)</code> / <code>uav.back(5)</code><br><small>Bay tiến / lùi 5m theo hướng mũi đỏ.</small></div>
+          <button class="btn-insert" onclick="insertCmd('uav.forward(5)')">Chèn</button>
+        </div>
+        <div class="guide-item">
+          <div><code>uav.left(3)</code> / <code>uav.right(3)</code><br><small>Bay ngang sang trái / phải 3m.</small></div>
+          <button class="btn-insert" onclick="insertCmd('uav.left(3)')">Chèn</button>
+        </div>
+        <div class="guide-item">
+          <div><code>uav.up(2)</code> / <code>uav.down(2)</code><br><small>Tăng / giảm độ cao thêm 2m.</small></div>
+          <button class="btn-insert" onclick="insertCmd('uav.up(2)')">Chèn</button>
+        </div>
+        <div class="guide-item">
+          <div><code>uav.rotate(90)</code><br><small>Xoay mũi UAV 90° (số âm để xoay chiều ngược lại).</small></div>
+          <button class="btn-insert" onclick="insertCmd('uav.rotate(90)')">Chèn</button>
+        </div>
+        <div class="guide-item">
+          <div><code>uav.goto(x, y, z)</code><br><small>Bay thẳng tới đúng tọa độ (x, y, z).</small></div>
+          <button class="btn-insert" onclick="insertCmd('uav.goto(5, 3, 5)')">Chèn</button>
+        </div>
+        <div class="guide-item">
+          <div><code>uav.hover(2)</code><br><small>Đứng yên giữ vị trí trên không trong 2 giây.</small></div>
+          <button class="btn-insert" onclick="insertCmd('uav.hover(2)')">Chèn</button>
+        </div>
+        <div class="guide-item">
+          <div><code>uav.home()</code><br><small>Quay về phía trên bãi đỗ chữ H (0, 0).</small></div>
+          <button class="btn-insert" onclick="insertCmd('uav.home()')">Chèn</button>
+        </div>
+        <div class="guide-item">
+          <div><code>uav.speed(5)</code><br><small>Đổi tốc độ bay (từ 1 đến 8 m/s).</small></div>
+          <button class="btn-insert" onclick="insertCmd('uav.speed(5)')">Chèn</button>
+        </div>
+
+        <h3>4. Dùng vòng lặp <code>for</code> cho gọn</h3>
+        <div class="guide-steps" style="font-family: ui-monospace, monospace; font-size: 11.5px; white-space: pre;">for i in range(4):
+    uav.forward(5)
+    uav.rotate(90)</div>
+        <p style="margin:0 0 8px"><small>Nhớ <b>thụt vào 4 dấu cách</b> ở các dòng bên trong vòng lặp nhé!</small></p>
+        <button class="btn-run" style="width:100%" onclick="switchTab('code')">Quay lại viết code &amp; Chạy thử</button>
+      </div>
     </div>
   </div>
 
@@ -293,6 +532,16 @@ uav.goto(-4, 4, 6)
 uav.goto(-4, -4, 7.5)
 uav.hover(1)
 uav.home()
+uav.land()`,
+
+      custom: `# Tự viết code điều khiển UAV của bạn ở đây!
+# Mẹo: Xem tab "Hướng dẫn code" để chèn lệnh nhanh.
+uav.takeoff(4)
+uav.forward(4)
+uav.up(2)
+uav.rotate(90)
+uav.forward(4)
+uav.home()
 uav.land()`
     };
 
@@ -332,6 +581,33 @@ uav.land()`
     }
     function loadPreset() {
       editor.value = PRESETS[document.getElementById('preset').value];
+    }
+    function switchTab(tab) {
+      const isCode = tab === 'code';
+      document.getElementById('panelCode').classList.toggle('hidden', !isCode);
+      document.getElementById('panelGuide').classList.toggle('hidden', isCode);
+      document.getElementById('tabCodeBtn').classList.toggle('active', isCode);
+      document.getElementById('tabGuideBtn').classList.toggle('active', !isCode);
+    }
+    function clearEditor() {
+      document.getElementById('preset').value = 'custom';
+      editor.value = '';
+      editor.focus();
+      writeLog('Đã xóa trắng ô code — bạn có thể tự gõ lệnh mới.');
+    }
+    function insertCmd(cmd) {
+      switchTab('code');
+      const cur = editor.value.trimEnd();
+      editor.value = cur ? cur + '\n' + cmd : cmd;
+      editor.focus();
+      writeLog('Đã chèn: ' + cmd);
+    }
+    function runQuickCommand() {
+      const input = document.getElementById('quickCmd');
+      const line = input.value.trim();
+      if (!line) return;
+      runSingleLine(line);
+      input.value = '';
     }
 
     // ===== 4. KHỞI TẠO CẢNH 3D BẰNG THREE.JS =====
@@ -494,6 +770,114 @@ uav.land()`
       renderer.setSize(w, h);
     });
 
+    // ===== 5B. MINI GAME: ĂN CÁC ĐIỂM TRÊN BẢN ĐỒ 3D =====
+    let gameActive = false;
+    let gameScore = 0;
+    let gameTargets = []; // Mỗi phần tử: { x, y, z, collected, mesh, line }
+    const targetGroup = new THREE.Group();
+    scene.add(targetGroup);
+
+    // Âm thanh "ting" ngắn khi ăn điểm (dùng Web Audio, không cần file nhạc)
+    function playDing(high = false) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ac = new AudioCtx();
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(high ? 880 : 660, ac.currentTime);
+        gain.gain.setValueAtTime(0.08, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.22);
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.start(); osc.stop(ac.currentTime + 0.22);
+      } catch (e) {}
+    }
+
+    function updateGameUI() {
+      const done = gameTargets.filter((t) => t.collected).length;
+      document.getElementById('gScore').textContent = gameScore;
+      document.getElementById('gCount').textContent = `${done}/${gameTargets.length}`;
+      const box = document.getElementById('gameChips');
+      if (!gameActive || gameTargets.length === 0) {
+        box.innerHTML = '<small style="color:#92400e">Bấm <b>Tạo điểm mới</b> để sinh 5 điểm ngẫu nhiên, sau đó code <code>uav.goto(x, y, z)</code> để bay ăn điểm!</small>';
+        return;
+      }
+      box.innerHTML = gameTargets.map((t, idx) =>
+        `<span class="chip ${t.collected ? 'done' : ''}" title="Bấm để chèn uav.goto" onclick="insertCmd('uav.goto(${t.x}, ${t.y}, ${t.z})')">#${idx + 1} (${t.x}, ${t.y}, ${t.z})</span>`
+      ).join('');
+    }
+
+    function clearMiniGame() {
+      gameActive = false;
+      gameScore = 0;
+      gameTargets.forEach((t) => {
+        targetGroup.remove(t.mesh);
+        targetGroup.remove(t.line);
+      });
+      gameTargets = [];
+      updateGameUI();
+    }
+
+    function resetTargetsState() {
+      gameScore = 0;
+      gameTargets.forEach((t) => {
+        t.collected = false;
+        t.mesh.visible = true;
+        t.line.visible = true;
+      });
+      updateGameUI();
+    }
+
+    function startMiniGame() {
+      clearMiniGame();
+      gameActive = true;
+      const used = new Set();
+      while (gameTargets.length < 5) {
+        const x = Math.floor(Math.random() * 15) - 7; // -7 đến 7
+        const y = Math.floor(Math.random() * 15) - 7;
+        const z = Math.floor(Math.random() * 5) + 2;  // 2 đến 6m
+        if (Math.hypot(x, y) < 2) continue;
+        const key = `${x},${y},${z}`;
+        if (used.has(key)) continue;
+        used.add(key);
+
+        // Khối kim cương vàng phát sáng
+        const geo = new THREE.OctahedronGeometry(0.45, 0);
+        const mat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.45 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.copy(toThree(x, y, z + 0.12));
+        targetGroup.add(mesh);
+
+        // Đường gióng xuống đất giúp dễ quan sát độ cao
+        const lGeo = new THREE.BufferGeometry().setFromPoints([toThree(x, y, 0.02), toThree(x, y, z + 0.12)]);
+        const line = new THREE.Line(lGeo, new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.45 }));
+        targetGroup.add(line);
+
+        gameTargets.push({ x, y, z, collected: false, mesh, line });
+      }
+      writeLog('🎮 Mini Game bắt đầu! 5 điểm cần ăn (+10đ/điểm):');
+      gameTargets.forEach((t, i) => writeLog(`   #${i + 1}: uav.goto(${t.x}, ${t.y}, ${t.z})`));
+      updateGameUI();
+    }
+
+    function insertHintCode() {
+      if (!gameActive || gameTargets.length === 0) {
+        startMiniGame();
+      }
+      const lines = [
+        '# Code gợi ý ăn hết các điểm Mini Game',
+        'uav.takeoff(3)',
+        ...gameTargets.map((t) => `uav.goto(${t.x}, ${t.y}, ${t.z})`),
+        'uav.home()',
+        'uav.land()'
+      ];
+      document.getElementById('preset').value = 'custom';
+      editor.value = lines.join('\n');
+      switchTab('code');
+      writeLog('Đã tạo code gợi ý! Bấm "Chạy code" để xem.');
+    }
+
     // ===== 6. TRÌNH ĐỌC CODE PYTHON RÚT GỌN =====
     function resetUAV() {
       uav.x = uav.y = uav.z = uav.yaw = 0;
@@ -508,6 +892,7 @@ uav.land()`
       queue = [];
       current = null;
       wpMesh.visible = false;
+      if (gameActive) resetTargetsState();
       logBox.textContent = 'Đã đặt lại UAV về (0, 0, 0).';
     }
 
@@ -573,10 +958,24 @@ uav.land()`
       } else if (current.name === 'goto') {
         uav.airborne = true;
         uav.tx = a; uav.ty = b; uav.tz = Math.max(0, c);
-      } else if (current.name === 'forward') {
+      } else if (current.name === 'forward' || current.name === 'back') {
+        const sign = current.name === 'forward' ? 1 : -1;
         const rad = uav.yaw * Math.PI / 180;
+        uav.tx = uav.x + Math.cos(rad) * a * sign;
+        uav.ty = uav.y + Math.sin(rad) * a * sign;
+      } else if (current.name === 'left' || current.name === 'right') {
+        const sign = current.name === 'left' ? 1 : -1;
+        const rad = (uav.yaw + 90 * sign) * Math.PI / 180;
         uav.tx = uav.x + Math.cos(rad) * a;
         uav.ty = uav.y + Math.sin(rad) * a;
+      } else if (current.name === 'up' || current.name === 'down') {
+        const dz = current.name === 'up' ? a : -a;
+        if (dz > 0) uav.airborne = true;
+        uav.tx = uav.x; uav.ty = uav.y;
+        uav.tz = Math.max(0, uav.z + dz);
+      } else if (current.name === 'move') {
+        if (uav.z + c > 0.1) uav.airborne = true;
+        uav.tx = uav.x + a; uav.ty = uav.y + b; uav.tz = Math.max(0, uav.z + c);
       } else if (current.name === 'rotate') {
         uav.tyaw = uav.yaw + a;
       } else if (current.name === 'hover') {
@@ -663,6 +1062,27 @@ uav.land()`
       droneGroup.position.copy(pos);
       droneGroup.rotation.set(uav.roll, yawRad, uav.pitch, 'YXZ');
 
+      // Mini Game: xoay các điểm vàng & kiểm tra UAV bay ăn điểm
+      if (gameActive) {
+        gameTargets.forEach((t, idx) => {
+          if (t.collected) return;
+          t.mesh.rotation.y += dt * 2.4;
+          t.mesh.position.y = (t.z + 0.12) + Math.sin(time * 4 + idx) * 0.12;
+          const d = Math.hypot(uav.x - t.x, uav.y - t.y, uav.z - t.z);
+          if (d < 1.15) {
+            t.collected = true;
+            t.mesh.visible = false;
+            t.line.visible = false;
+            gameScore += 10;
+            const allDone = gameTargets.every((x) => x.collected);
+            playDing(allDone);
+            writeLog(`🎯 Ăn điểm #${idx + 1} (${t.x}, ${t.y}, ${t.z}) → +10 điểm! (Tổng: ${gameScore})`);
+            if (allDone) writeLog(`🏆 CHÚC MỪNG! Đã ăn hết tất cả điểm — Tổng điểm: ${gameScore}!`);
+            updateGameUI();
+          }
+        });
+      }
+
       // Đèn LED
       ledMat.color.setHex(!uav.airborne ? 0x22c55e : (Math.sin(time * 7) > 0 ? 0x38bdf8 : 0xfde047));
 
@@ -715,6 +1135,7 @@ uav.land()`
 
     // Khởi động
     loadPreset();
+    updateGameUI();
     requestAnimationFrame(loop);
   </script>
 </body>
