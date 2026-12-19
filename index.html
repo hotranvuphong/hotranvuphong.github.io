@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mô phỏng bay UAV đơn giản bằng Python</title>
+  <title>Mô phỏng bay UAV 3D bằng Python</title>
+  <!-- Thư viện 3D Three.js (chỉ 1 dòng CDN, không cần cài đặt) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
-    /* ===== 1. GIAO DIỆN CHUNG (DỄ ĐỌC, KHÔNG DÙNG THƯ VIỆN NGOÀI) ===== */
+    /* ===== 1. GIAO DIỆN CHUNG (DỄ ĐỌC, SẴN SÀNG ĐĂNG GITHUB PAGES) ===== */
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -15,17 +17,16 @@
       color: #1e293b;
     }
     h1 { margin: 0 0 4px; font-size: 20px; }
-    .subtitle { margin: 0 0 14px; font-size: 13px; color: #64748b; }
+    .subtitle { margin: 0 0 12px; font-size: 13px; color: #64748b; }
 
-    /* Bố cục 2 cột (tự xếp dọc trên điện thoại) */
     .layout {
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
+      grid-template-columns: 1.25fr 1fr;
       gap: 16px;
-      max-width: 1120px;
+      max-width: 1200px;
       margin: 0 auto;
     }
-    @media (max-width: 820px) {
+    @media (max-width: 860px) {
       .layout { grid-template-columns: 1fr; }
     }
 
@@ -38,66 +39,93 @@
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
 
-    /* Khu vực vẽ bản đồ bay */
-    .canvas-row {
-      display: flex;
-      gap: 12px;
-      align-items: stretch;
-    }
-    canvas {
-      flex: 1;
-      min-width: 0;
-      height: 360px;
-      background: #0f172a;
-      border-radius: 10px;
-      display: block;
-    }
-
-    /* Thanh hiển thị độ cao Z */
-    .alt-bar {
-      width: 46px;
-      background: #f1f5f9;
-      border-radius: 10px;
-      border: 1px solid #cbd5e1;
+    /* Khung hiển thị 3D */
+    .viewport-wrap {
       position: relative;
+      width: 100%;
+      height: 390px;
+      border-radius: 10px;
       overflow: hidden;
-      flex-shrink: 0;
+      background: #0f172a;
+      touch-action: none;
     }
-    .alt-fill {
+    #viewport {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #viewport:active { cursor: grabbing; }
+
+    /* Nút chọn góc camera nổi trên khung 3D */
+    .cam-btns {
       position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: linear-gradient(to top, #0284c7, #38bdf8);
-      height: 0%;
-      transition: height 0.08s linear;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      gap: 6px;
+      z-index: 2;
     }
-    .alt-label {
-      position: relative;
-      z-index: 1;
-      text-align: center;
+    .cam-btn {
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.72);
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+    .cam-btn:hover { background: rgba(2, 132, 199, 0.85); color: #fff; }
+
+    .cam-hint {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
       font-size: 11px;
-      font-weight: 700;
-      padding-top: 6px;
-      color: #0f172a;
+      color: rgba(226, 232, 240, 0.8);
+      background: rgba(15, 23, 42, 0.6);
+      padding: 3px 8px;
+      border-radius: 6px;
+      pointer-events: none;
     }
 
     /* Thông số bay */
     .stats {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       margin-top: 12px;
+    }
+    @media (min-width: 560px) {
+      .stats { grid-template-columns: repeat(6, 1fr); }
     }
     .stat {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 10px;
-      padding: 8px;
+      padding: 7px 6px;
       text-align: center;
     }
-    .stat small { display: block; font-size: 11px; color: #64748b; }
-    .stat b { font-size: 14px; font-family: ui-monospace, monospace; }
+    .stat small { display: block; font-size: 10.5px; color: #64748b; }
+    .stat b { font-size: 13px; font-family: ui-monospace, monospace; }
+
+    /* Thanh điều chỉnh môi trường */
+    .env-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 12px;
+      color: #475569;
+    }
+    .env-bar label { display: inline-flex; align-items: center; gap: 6px; }
+    .env-bar input[type="range"] { width: 90px; accent-color: #0284c7; }
 
     /* Trình soạn thảo code Python */
     .toolbar {
@@ -122,7 +150,7 @@
 
     textarea {
       width: 100%;
-      height: 230px;
+      height: 255px;
       padding: 12px;
       border-radius: 10px;
       border: 1px solid #cbd5e1;
@@ -136,7 +164,7 @@
 
     #log {
       margin-top: 10px;
-      height: 105px;
+      height: 120px;
       overflow-y: auto;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -158,17 +186,19 @@
 </head>
 <body>
   <div class="layout">
-    <!-- CỘT TRÁI: MÔ PHỎNG BAY -->
+    <!-- CỘT TRÁI: MÔ PHỎNG 3D -->
     <div class="card">
-      <h1>Mô phỏng bay UAV bằng Python</h1>
-      <p class="subtitle">Góc nhìn từ trên xuống (X-Y) + cột độ cao Z. Code thuần HTML/JS ngắn gọn, dễ sửa.</p>
+      <h1>Mô phỏng bay UAV 3D bằng Python</h1>
+      <p class="subtitle">Kéo chuột để xoay góc nhìn 3D, lăn chuột để phóng to/thu nhỏ.</p>
 
-      <div class="canvas-row">
-        <canvas id="canvas"></canvas>
-        <div class="alt-bar" title="Độ cao Z (tối đa 10m)">
-          <div id="altFill" class="alt-fill"></div>
-          <div id="altText" class="alt-label">Z<br>0m</div>
+      <div class="viewport-wrap">
+        <div class="cam-btns">
+          <button class="cam-btn" onclick="setCameraView(0.75, 0.52, 19)">3D Nghiêng</button>
+          <button class="cam-btn" onclick="setCameraView(0, 1.48, 22)">Từ trên</button>
+          <button class="cam-btn" onclick="setCameraView(0, 0.14, 19)">Ngang</button>
         </div>
+        <div id="viewport"></div>
+        <div class="cam-hint">Kéo để xoay · Cuộn để zoom</div>
       </div>
 
       <div class="stats">
@@ -176,13 +206,27 @@
         <div class="stat"><small>Vị trí Y</small><b id="sY">0.0 m</b></div>
         <div class="stat"><small>Độ cao Z</small><b id="sZ">0.0 m</b></div>
         <div class="stat"><small>Góc mũi</small><b id="sYaw">0°</b></div>
+        <div class="stat"><small>Tốc độ</small><b id="sSpd">0.0 m/s</b></div>
+        <div class="stat"><small>Pin</small><b id="sBat" style="color:#16a34a">100%</b></div>
       </div>
 
-      <!-- Nút thử nhanh không cần viết code -->
+      <div class="env-bar">
+        <label>Tốc độ bay:
+          <input id="speedSlider" type="range" min="1" max="8" step="0.5" value="4" oninput="setSpeed(this.value)" />
+          <b id="speedVal">4.0 m/s</b>
+        </label>
+        <label>Gió nhẹ:
+          <input id="windSlider" type="range" min="0" max="2.5" step="0.5" value="0" oninput="setWind(this.value)" />
+          <b id="windVal">0.0 m/s</b>
+        </label>
+      </div>
+
       <div class="quick-bar">
         <button class="btn-quick" onclick="addCmd('takeoff', [4])">Cất cánh (4m)</button>
         <button class="btn-quick" onclick="addCmd('forward', [4])">Tiến 4m</button>
         <button class="btn-quick" onclick="addCmd('rotate', [90])">Xoay 90°</button>
+        <button class="btn-quick" onclick="addCmd('hover', [1])">Bay treo 1s</button>
+        <button class="btn-quick" onclick="addCmd('home', [])">Về gốc</button>
         <button class="btn-quick" onclick="addCmd('land', [])">Hạ cánh</button>
       </div>
     </div>
@@ -191,28 +235,30 @@
     <div class="card">
       <div class="toolbar">
         <select id="preset" onchange="loadPreset()">
-          <option value="square">Mẫu 1: Bay hình vuông</option>
+          <option value="square">Mẫu 1: Bay hình vuông 3D</option>
           <option value="triangle">Mẫu 2: Bay hình tam giác</option>
-          <option value="goto">Mẫu 3: Bay theo tọa độ</option>
+          <option value="goto">Mẫu 3: Tuần tra tọa độ 3D</option>
+          <option value="stair">Mẫu 4: Leo bậc thang cao dần</option>
         </select>
         <button class="btn-run" onclick="runCode()">▶ Chạy code</button>
         <button class="btn-reset" onclick="resetUAV()">↺ Đặt lại</button>
       </div>
 
       <textarea id="editor" spellcheck="false"></textarea>
-      <div id="log">Nhấn "Chạy code" để bắt đầu mô phỏng.</div>
+      <div id="log">Nhấn "Chạy code" để xem UAV bay trong không gian 3D.</div>
     </div>
   </div>
 
   <script>
-    // ===== 2. CÁC KỊCH BẢN MẪU =====
+    // ===== 2. CÁC KỊCH BẢN PYTHON MẪU =====
     const PRESETS = {
-      square: `# Bay hình vuông cạnh 6m bằng vòng lặp
-print("Bắt đầu bay hình vuông")
+      square: `# Bay hình vuông cạnh 6m ở độ cao 4m
+print("Bắt đầu bay hình vuông 3D")
 uav.takeoff(4)
 
 for i in range(4):
     uav.forward(6)
+    uav.hover(0.5)
     uav.rotate(90)
 
 uav.land()
@@ -220,7 +266,7 @@ print("Hoàn thành!")`,
 
       triangle: `# Bay hình tam giác đều cạnh 7m
 print("Bắt đầu bay tam giác")
-uav.takeoff(3)
+uav.takeoff(3.5)
 
 for i in range(3):
     uav.forward(7)
@@ -228,130 +274,304 @@ for i in range(3):
 
 uav.land()`,
 
-      goto: `# Bay tới các tọa độ (x, y, z)
-print("Bay qua 3 điểm mốc")
+      goto: `# Bay qua các tọa độ 3D (x, y, z)
+print("Tuần tra 3 điểm mốc ở các độ cao khác nhau")
 uav.takeoff(3)
 uav.goto(6, 0, 3)
-uav.goto(6, 6, 6)
-uav.goto(-4, 4, 4)
+uav.goto(6, 6, 7)
+uav.goto(-4, 5, 5)
+uav.goto(-4, -3, 2.5)
+uav.home()
+uav.land()`,
+
+      stair: `# Leo cao từng bậc theo hình vuông
+print("Bay leo bậc thang 3D")
+uav.takeoff(2)
+uav.goto(4, 0, 3)
+uav.goto(4, 4, 4.5)
+uav.goto(-4, 4, 6)
+uav.goto(-4, -4, 7.5)
+uav.hover(1)
 uav.home()
 uav.land()`
     };
 
-    // ===== 3. TRẠNG THÁI CỦA UAV =====
+    // ===== 3. TRẠNG THÁI & MÔ HÌNH ĐỘNG HỌC CỦA UAV =====
     const uav = {
-      x: 0, y: 0, z: 0, yaw: 0,      // Vị trí & góc hiện tại
-      tx: 0, ty: 0, tz: 0, tyaw: 0,  // Vị trí & góc mục tiêu
-      speed: 4,                      // Tốc độ bay (m/s)
-      trail: [{ x: 0, y: 0 }]        // Vệt đường bay đã đi
+      x: 0, y: 0, z: 0, yaw: 0,      // Tọa độ Python (Z là độ cao)
+      vx: 0, vy: 0, vz: 0,           // Vận tốc (tạo quán tính mượt)
+      tx: 0, ty: 0, tz: 0, tyaw: 0,  // Mục tiêu hiện tại
+      maxSpeed: 4,
+      battery: 100,
+      airborne: false,
+      pitch: 0, roll: 0,             // Góc nghiêng thân khi bay
+      trail: [{ x: 0, y: 0, z: 0 }]
     };
 
-    let queue = [];       // Hàng đợi lệnh bay
-    let current = null;   // Lệnh đang thực hiện
+    let wind = 0;
+    let time = 0;
+    let queue = [];
+    let current = null;
     let lastTime = performance.now();
 
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
     const editor = document.getElementById('editor');
     const logBox = document.getElementById('log');
+    const viewport = document.getElementById('viewport');
 
+    function setSpeed(val) {
+      uav.maxSpeed = Number(val);
+      document.getElementById('speedVal').textContent = uav.maxSpeed.toFixed(1) + ' m/s';
+    }
+    function setWind(val) {
+      wind = Number(val);
+      document.getElementById('windVal').textContent = wind.toFixed(1) + ' m/s';
+    }
     function writeLog(msg) {
       logBox.textContent += '\n' + msg;
       logBox.scrollTop = logBox.scrollHeight;
     }
-
     function loadPreset() {
       editor.value = PRESETS[document.getElementById('preset').value];
     }
 
+    // ===== 4. KHỞI TẠO CẢNH 3D BẰNG THREE.JS =====
+    // Quy ước: Python (x, y, z) với z = độ cao  -->  Three.js (x, z, -y)
+    const toThree = (x, y, z) => new THREE.Vector3(x, z, -y);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0c1527);
+    scene.fog = new THREE.Fog(0x0c1527, 26, 65);
+
+    const camera = new THREE.PerspectiveCamera(48, viewport.clientWidth / viewport.clientHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    viewport.appendChild(renderer.domElement);
+
+    // Ánh sáng
+    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+    sun.position.set(12, 22, 10);
+    scene.add(sun);
+
+    // Lưới mặt đất & bãi đỗ chữ H
+    const grid = new THREE.GridHelper(24, 12, 0x38bdf8, 0x1e293b);
+    scene.add(grid);
+
+    const padGeo = new THREE.RingGeometry(0.95, 1.2, 32);
+    const padMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide });
+    const pad = new THREE.Mesh(padGeo, padMat);
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.y = 0.02;
+    scene.add(pad);
+
+    // Dựng mô hình Quadcopter 3D từ các khối cơ bản
+    const droneGroup = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.3 });
+    const armMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 });
+    const noseMat = new THREE.MeshStandardMaterial({ color: 0xfb7185 });
+    const bladeMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide });
+
+    // Thân giữa
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.24, 0.75), bodyMat);
+    droneGroup.add(body);
+
+    // Mũi tam giác đỏ chỉ hướng +X (phía trước UAV)
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.4, 4), noseMat);
+    nose.rotation.z = -Math.PI / 2;
+    nose.position.set(0.55, 0, 0);
+    droneGroup.add(nose);
+
+    // Đèn LED trạng thái trên nóc
+    const ledMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 12), ledMat);
+    led.position.set(0, 0.17, 0);
+    droneGroup.add(led);
+
+    // 4 cánh tay + vòng rotor + cánh quạt quay
+    const rotors = [];
+    const armPositions = [[0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]];
+    armPositions.forEach(([ax, az], idx) => {
+      // Cánh tay chéo nối tâm với motor
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.08, 0.1), armMat);
+      arm.position.set(ax / 2, 0, az / 2);
+      arm.rotation.y = Math.atan2(-az, ax);
+      droneGroup.add(arm);
+
+      // Motor
+      const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.18, 12), armMat);
+      motor.position.set(ax, 0.08, az);
+      droneGroup.add(motor);
+
+      // Vòng bảo vệ cánh quạt
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.38, 0.03, 8, 24),
+        new THREE.MeshBasicMaterial({ color: idx < 2 ? 0x38bdf8 : 0x94a3b8 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(ax, 0.18, az);
+      droneGroup.add(ring);
+
+      // Cánh quạt (2 thanh bắt chéo)
+      const bladeGroup = new THREE.Group();
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.02, 0.06), bladeMat);
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.68), bladeMat);
+      bladeGroup.add(b1, b2);
+      bladeGroup.position.set(ax, 0.2, az);
+      droneGroup.add(bladeGroup);
+      rotors.push(bladeGroup);
+    });
+    scene.add(droneGroup);
+
+    // Bóng đổ dưới mặt đất & đường gióng độ cao
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.85, 24),
+      new THREE.MeshBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.55 })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.03;
+    scene.add(shadow);
+
+    const dropGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    const dropLine = new THREE.Line(dropGeo, new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.6 }));
+    scene.add(dropLine);
+
+    // Đường bay 3D (trail)
+    let trailLine = new THREE.Line(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+    );
+    scene.add(trailLine);
+
+    // Điểm mốc mục tiêu (quả cầu hồng nhấp nháy)
+    const wpMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.85 })
+    );
+    wpMesh.visible = false;
+    scene.add(wpMesh);
+
+    // ===== 5. ĐIỀU KHIỂN CAMERA 3D BẰNG CHUỘT / CHẠM =====
+    const camState = { yaw: 0.75, pitch: 0.52, dist: 19, dragging: false, lastX: 0, lastY: 0 };
+
+    function updateCamera() {
+      camState.pitch = Math.max(0.08, Math.min(1.5, camState.pitch));
+      camState.dist = Math.max(6, Math.min(40, camState.dist));
+      const x = camState.dist * Math.cos(camState.pitch) * Math.sin(camState.yaw);
+      const y = camState.dist * Math.sin(camState.pitch);
+      const z = camState.dist * Math.cos(camState.pitch) * Math.cos(camState.yaw);
+      camera.position.set(x, y, z);
+      camera.lookAt(0, 2.2, 0);
+    }
+    function setCameraView(yaw, pitch, dist) {
+      camState.yaw = yaw; camState.pitch = pitch; camState.dist = dist;
+      updateCamera();
+    }
+    updateCamera();
+
+    viewport.addEventListener('pointerdown', (e) => {
+      camState.dragging = true; camState.lastX = e.clientX; camState.lastY = e.clientY;
+    });
+    window.addEventListener('pointerup', () => { camState.dragging = false; });
+    window.addEventListener('pointermove', (e) => {
+      if (!camState.dragging) return;
+      camState.yaw -= (e.clientX - camState.lastX) * 0.008;
+      camState.pitch += (e.clientY - camState.lastY) * 0.008;
+      camState.lastX = e.clientX; camState.lastY = e.clientY;
+      updateCamera();
+    });
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      camState.dist += e.deltaY * 0.015;
+      updateCamera();
+    }, { passive: false });
+
+    window.addEventListener('resize', () => {
+      const w = viewport.clientWidth, h = viewport.clientHeight;
+      if (!w || !h) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    // ===== 6. TRÌNH ĐỌC CODE PYTHON RÚT GỌN =====
     function resetUAV() {
       uav.x = uav.y = uav.z = uav.yaw = 0;
+      uav.vx = uav.vy = uav.vz = 0;
       uav.tx = uav.ty = uav.tz = uav.tyaw = 0;
-      uav.trail = [{ x: 0, y: 0 }];
+      uav.pitch = uav.roll = 0;
+      uav.battery = 100;
+      uav.airborne = false;
+      uav.trail = [{ x: 0, y: 0, z: 0 }];
+      trailLine.geometry.dispose();
+      trailLine.geometry = new THREE.BufferGeometry();
       queue = [];
       current = null;
+      wpMesh.visible = false;
       logBox.textContent = 'Đã đặt lại UAV về (0, 0, 0).';
     }
 
-    // ===== 4. TRÌNH ĐỌC CODE PYTHON RÚT GỌN (RẤT DỄ HIỂU) =====
-    // Hỗ trợ: comment (#), print("..."), for i in range(n):, và các lệnh uav.*()
     function runCode() {
       resetUAV();
       logBox.textContent = '--- Đang chạy code Python ---';
-
       const lines = editor.value.split('\n');
       let i = 0;
-
       while (i < lines.length) {
-        const raw = lines[i];
-        const text = raw.split('#')[0].trim(); // Bỏ ghi chú sau dấu #
+        const text = lines[i].split('#')[0].trim();
         i++;
-
         if (!text) continue;
 
-        // Xử lý vòng lặp: for i in range(n):
         const loopMatch = text.match(/^for\s+\w+\s+in\s+range\((\d+)\)\s*:$/);
         if (loopMatch) {
           const count = Number(loopMatch[1]);
           const body = [];
-          // Gom các dòng thụt lề ngay bên dưới
           while (i < lines.length && (/^\s+/.test(lines[i]) || !lines[i].trim())) {
             const inner = lines[i].split('#')[0].trim();
             if (inner) body.push(inner);
             i++;
           }
-          // Lặp lại các lệnh trong vòng lặp
-          for (let k = 0; k < count; k++) {
-            body.forEach(runSingleLine);
-          }
+          for (let k = 0; k < count; k++) body.forEach(runSingleLine);
           continue;
         }
-
         runSingleLine(text);
       }
       writeLog(`Đã nạp ${queue.length} lệnh bay.`);
     }
 
     function runSingleLine(line) {
-      // Lệnh print("...")
       const printMatch = line.match(/^print\((.*)\)$/);
       if (printMatch) {
         writeLog('> ' + printMatch[1].replace(/^['"]|['"]$/g, ''));
         return;
       }
-
-      // Lệnh uav.ten_lenh(tham_so_1, tham_so_2, ...)
       const uavMatch = line.match(/^uav\.(\w+)\((.*)\)$/);
       if (uavMatch) {
         const name = uavMatch[1];
-        const args = uavMatch[2].trim()
-          ? uavMatch[2].split(',').map(Number)
-          : [];
+        const args = uavMatch[2].trim() ? uavMatch[2].split(',').map(Number) : [];
         addCmd(name, args);
         return;
       }
-
       writeLog('⚠ Bỏ qua dòng không hỗ trợ: ' + line);
     }
 
-    // Thêm một lệnh vào hàng đợi
     function addCmd(name, args) {
-      queue.push({ name, args });
+      queue.push({ name, args, elapsed: 0 });
     }
 
-    // Chuyển lệnh thành tọa độ mục tiêu (tx, ty, tz, tyaw)
     function startNextCommand() {
-      if (queue.length === 0) { current = null; return; }
+      if (queue.length === 0) { current = null; wpMesh.visible = false; return; }
       current = queue.shift();
       const [a = 0, b = 0, c = 0] = current.args;
 
       if (current.name === 'takeoff') {
-        uav.tz = Math.max(0.5, a || 3);
+        uav.airborne = true;
+        uav.tx = uav.x; uav.ty = uav.y; uav.tz = Math.max(0.5, a || 3);
       } else if (current.name === 'land') {
-        uav.tz = 0;
+        uav.tx = uav.x; uav.ty = uav.y; uav.tz = 0;
       } else if (current.name === 'home') {
         uav.tx = 0; uav.ty = 0;
       } else if (current.name === 'goto') {
+        uav.airborne = true;
         uav.tx = a; uav.ty = b; uav.tz = Math.max(0, c);
       } else if (current.name === 'forward') {
         const rad = uav.yaw * Math.PI / 180;
@@ -359,8 +579,11 @@ uav.land()`
         uav.ty = uav.y + Math.sin(rad) * a;
       } else if (current.name === 'rotate') {
         uav.tyaw = uav.yaw + a;
+      } else if (current.name === 'hover') {
+        uav.tx = uav.x; uav.ty = uav.y; uav.tz = uav.z;
       } else if (current.name === 'speed') {
-        uav.speed = Math.max(1, a);
+        setSpeed(Math.max(1, Math.min(8, a)));
+        document.getElementById('speedSlider').value = uav.maxSpeed;
         current = null;
       } else {
         writeLog('⚠ Chưa hỗ trợ lệnh: uav.' + current.name);
@@ -368,132 +591,125 @@ uav.land()`
       }
     }
 
-    // ===== 5. CẬP NHẬT VỊ TRÍ & VẼ MỖI KHUNG HÌNH =====
+    // ===== 7. VẬT LÝ MƯỢT & VÒNG LẶP VẼ 3D =====
     function update(dt) {
+      time += dt;
       if (!current && queue.length > 0) startNextCommand();
-      if (!current) return;
 
-      if (current.name === 'rotate') {
-        const diff = uav.tyaw - uav.yaw;
-        const step = 120 * dt; // tốc độ xoay 120 độ/giây
-        if (Math.abs(diff) <= step) {
-          uav.yaw = uav.tyaw;
-          current = null;
+      // Quay cánh quạt
+      const rotorSpeed = uav.airborne ? 26 : 1.5;
+      rotors.forEach((r, idx) => { r.rotation.y += dt * rotorSpeed * (idx % 2 === 0 ? 1 : -1); });
+
+      if (uav.airborne) uav.battery = Math.max(0, uav.battery - dt * 0.5);
+
+      // Gió nhẹ
+      const windX = uav.airborne ? Math.sin(time * 1.7) * wind * 0.45 : 0;
+      const windY = uav.airborne ? Math.cos(time * 1.3) * wind * 0.45 : 0;
+      let wantVx = windX, wantVy = windY, wantVz = 0;
+
+      if (current) {
+        current.elapsed += dt;
+        if (current.name === 'hover') {
+          wantVx = (uav.tx - uav.x) * 2.5 + windX;
+          wantVy = (uav.ty - uav.y) * 2.5 + windY;
+          wantVz = (uav.tz - uav.z) * 2.5;
+          if (current.elapsed >= (current.args[0] || 1)) current = null;
+        } else if (current.name === 'rotate') {
+          const diff = uav.tyaw - uav.yaw;
+          const step = 115 * dt;
+          if (Math.abs(diff) <= step) { uav.yaw = uav.tyaw; current = null; }
+          else uav.yaw += Math.sign(diff) * step;
         } else {
-          uav.yaw += Math.sign(diff) * step;
+          const dx = uav.tx - uav.x, dy = uav.ty - uav.y, dz = uav.tz - uav.z;
+          const dist = Math.hypot(dx, dy, dz);
+          if (dist < 0.08) {
+            uav.x = uav.tx; uav.y = uav.ty; uav.z = uav.tz;
+            if (current.name === 'land') uav.airborne = false;
+            current = null;
+          } else {
+            const spd = Math.min(uav.maxSpeed, Math.max(0.7, dist * 2.2));
+            wantVx = (dx / dist) * spd + windX;
+            wantVy = (dy / dist) * spd + windY;
+            wantVz = (dz / dist) * spd;
+          }
         }
-        return;
-      }
-
-      // Di chuyển thẳng về phía mục tiêu (tx, ty, tz)
-      const dx = uav.tx - uav.x;
-      const dy = uav.ty - uav.y;
-      const dz = uav.tz - uav.z;
-      const dist = Math.hypot(dx, dy, dz);
-
-      if (dist < 0.08) {
-        uav.x = uav.tx; uav.y = uav.ty; uav.z = uav.tz;
-        current = null;
+      } else if (uav.airborne) {
+        wantVx = (uav.tx - uav.x) * 2.2 + windX;
+        wantVy = (uav.ty - uav.y) * 2.2 + windY;
+        wantVz = (uav.tz - uav.z) * 2.2;
       } else {
-        const step = Math.min(dist, uav.speed * dt);
-        uav.x += (dx / dist) * step;
-        uav.y += (dy / dist) * step;
-        uav.z += (dz / dist) * step;
+        wantVx = wantVy = wantVz = 0;
       }
 
-      // Lưu vệt đường bay
+      // Quán tính mượt
+      const smooth = Math.min(1, dt * 7);
+      uav.vx += (wantVx - uav.vx) * smooth;
+      uav.vy += (wantVy - uav.vy) * smooth;
+      uav.vz += (wantVz - uav.vz) * smooth;
+
+      uav.x += uav.vx * dt;
+      uav.y += uav.vy * dt;
+      uav.z = Math.max(0, uav.z + uav.vz * dt);
+
+      // Tính góc nghiêng thân UAV theo hướng vận tốc
+      const yawRad = uav.yaw * Math.PI / 180;
+      const fwdV = uav.vx * Math.cos(yawRad) + uav.vy * Math.sin(yawRad);
+      const sideV = -uav.vx * Math.sin(yawRad) + uav.vy * Math.cos(yawRad);
+      uav.pitch += (Math.max(-0.26, Math.min(0.26, -fwdV * 0.055)) - uav.pitch) * smooth;
+      uav.roll += (Math.max(-0.26, Math.min(0.26, sideV * 0.055)) - uav.roll) * smooth;
+
+      // Đồng bộ sang mô hình 3D
+      const pos = toThree(uav.x, uav.y, uav.z + 0.12);
+      droneGroup.position.copy(pos);
+      droneGroup.rotation.set(uav.roll, yawRad, uav.pitch, 'YXZ');
+
+      // Đèn LED
+      ledMat.color.setHex(!uav.airborne ? 0x22c55e : (Math.sin(time * 7) > 0 ? 0x38bdf8 : 0xfde047));
+
+      // Bóng đổ & đường gióng độ cao
+      shadow.position.set(uav.x, 0.03, -uav.y);
+      const shScale = Math.max(0.45, 1.05 - uav.z * 0.05);
+      shadow.scale.set(shScale, shScale, 1);
+      dropLine.geometry.setFromPoints([toThree(uav.x, uav.y, 0.02), pos]);
+
+      // Điểm mục tiêu 3D
+      if (current && current.name !== 'hover' && current.name !== 'rotate') {
+        wpMesh.visible = true;
+        wpMesh.position.copy(toThree(uav.tx, uav.ty, uav.tz + 0.12));
+        const pulse = 1 + Math.sin(time * 8) * 0.2;
+        wpMesh.scale.set(pulse, pulse, pulse);
+      } else {
+        wpMesh.visible = false;
+      }
+
+      // Lưu đường bay 3D
       const last = uav.trail[uav.trail.length - 1];
-      if (Math.hypot(uav.x - last.x, uav.y - last.y) > 0.15) {
-        uav.trail.push({ x: uav.x, y: uav.y });
-      }
-    }
-
-    function draw() {
-      // Căn chỉnh kích thước canvas sắc nét
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
-      const w = canvas.width, h = canvas.height;
-      const scale = Math.min(w, h) / 22; // 1m = scale pixel
-
-      // Chuyển tọa độ thực (m) sang tọa độ màn hình (px)
-      const toPx = (x, y) => [w / 2 + x * scale, h / 2 - y * scale];
-
-      ctx.clearRect(0, 0, w, h);
-
-      // 1) Vẽ lưới tọa độ
-      ctx.lineWidth = 1;
-      for (let i = -10; i <= 10; i += 2) {
-        ctx.strokeStyle = i === 0 ? 'rgba(56,189,248,0.45)' : 'rgba(148,163,184,0.18)';
-        let [x1, y1] = toPx(i, -10);
-        let [x2, y2] = toPx(i, 10);
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-
-        [x1, y1] = toPx(-10, i);
-        [x2, y2] = toPx(10, i);
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      if (Math.hypot(uav.x - last.x, uav.y - last.y, uav.z - last.z) > 0.18) {
+        uav.trail.push({ x: uav.x, y: uav.y, z: uav.z });
+        if (uav.trail.length > 600) uav.trail.shift();
+        const pts = uav.trail.map((p) => toThree(p.x, p.y, p.z + 0.12));
+        trailLine.geometry.dispose();
+        trailLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
       }
 
-      // 2) Vẽ điểm xuất phát (0,0)
-      const [hx, hy] = toPx(0, 0);
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath(); ctx.arc(hx, hy, 5, 0, Math.PI * 2); ctx.fill();
-
-      // 3) Vẽ vệt đường bay
-      if (uav.trail.length > 1) {
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        uav.trail.forEach((p, idx) => {
-          const [px, py] = toPx(p.x, p.y);
-          if (idx === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        });
-        ctx.stroke();
-      }
-
-      // 4) Vẽ UAV (xoay theo góc yaw, phóng nhẹ theo độ cao Z)
-      const [ux, uy] = toPx(uav.x, uav.y);
-      ctx.save();
-      ctx.translate(ux, uy);
-      ctx.rotate(-uav.yaw * Math.PI / 180);
-      const s = 1 + uav.z * 0.05; // Càng bay cao nhìn càng to
-      ctx.scale(s, s);
-
-      // 4 cánh tay + vòng tròn rotor
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 2.5;
-      [[-12, -12], [12, -12], [-12, 12], [12, 12]].forEach(([rx, ry]) => {
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(rx, ry); ctx.stroke();
-        ctx.strokeStyle = '#38bdf8';
-        ctx.beginPath(); ctx.arc(rx, ry, 6, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = '#cbd5e1';
-      });
-
-      // Thân + mũi đỏ chỉ hướng
-      ctx.fillStyle = '#0284c7';
-      ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fb7185';
-      ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(4, -4); ctx.lineTo(4, 4); ctx.closePath(); ctx.fill();
-      ctx.restore();
-
-      // 5) Cập nhật số liệu trên giao diện
+      // Cập nhật thông số HUD
       document.getElementById('sX').textContent = uav.x.toFixed(1) + ' m';
       document.getElementById('sY').textContent = uav.y.toFixed(1) + ' m';
       document.getElementById('sZ').textContent = uav.z.toFixed(1) + ' m';
       const deg = ((Math.round(uav.yaw) % 360) + 360) % 360;
       document.getElementById('sYaw').textContent = deg + '°';
+      document.getElementById('sSpd').textContent = Math.hypot(uav.vx, uav.vy, uav.vz).toFixed(1) + ' m/s';
 
-      const pct = Math.min(100, (uav.z / 10) * 100);
-      document.getElementById('altFill').style.height = pct + '%';
-      document.getElementById('altText').innerHTML = 'Z<br>' + uav.z.toFixed(1) + 'm';
+      const batEl = document.getElementById('sBat');
+      batEl.textContent = Math.round(uav.battery) + '%';
+      batEl.style.color = uav.battery > 50 ? '#16a34a' : (uav.battery > 20 ? '#d97706' : '#dc2626');
     }
 
     function loop(now) {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       update(dt);
-      draw();
+      renderer.render(scene, camera);
       requestAnimationFrame(loop);
     }
 
