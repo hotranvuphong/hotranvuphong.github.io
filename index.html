@@ -11,7 +11,7 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 14px;
+      padding: 10px 12px;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: #eef4fa;
       color: #1e293b;
@@ -19,8 +19,8 @@
 
     /* Thanh trên cùng: Tiêu đề + Tên người chơi + Chọn mẫu UAV */
     .topbar {
-      max-width: 1220px;
-      margin: 0 auto 12px;
+      width: 100%;
+      margin: 0 0 10px;
       background: #fff;
       border: 1px solid #dbe5f0;
       border-radius: 14px;
@@ -61,10 +61,11 @@
 
     .layout {
       display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      gap: 14px;
-      max-width: 1220px;
-      margin: 0 auto;
+      grid-template-columns: minmax(0, 1.8fr) minmax(350px, 430px);
+      gap: 12px;
+      width: 100%;
+      margin: 0;
+      align-items: start;
     }
     @media (max-width: 880px) {
       .layout { grid-template-columns: 1fr; }
@@ -83,7 +84,7 @@
     .viewport-wrap {
       position: relative;
       width: 100%;
-      height: 385px;
+      height: clamp(460px, 60vh, 660px);
       border-radius: 12px;
       overflow: hidden;
       background: #cfe8fb;
@@ -287,7 +288,7 @@
 
     textarea {
       width: 100%;
-      height: 255px;
+      height: 320px;
       padding: 12px;
       border-radius: 10px;
       border: 1px solid #cbd5e1;
@@ -319,7 +320,7 @@
 
     #log {
       margin-top: 9px;
-      height: 130px;
+      height: 185px;
       overflow-y: auto;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -333,7 +334,7 @@
 
     /* Hướng dẫn & Bảng xếp hạng */
     .guide-box {
-      max-height: 465px;
+      max-height: 580px;
       overflow-y: auto;
       font-size: 12.5px;
       line-height: 1.5;
@@ -405,9 +406,9 @@
     <div class="card">
       <div class="viewport-wrap">
         <div class="cam-btns">
-          <button class="cam-btn" onclick="setCameraView(0.75, 0.5, 20)">3D Nghiêng</button>
-          <button class="cam-btn" onclick="setCameraView(0, 1.48, 23)">Từ trên</button>
-          <button class="cam-btn" onclick="setCameraView(0, 0.16, 20)">Ngang</button>
+          <button class="cam-btn" onclick="setCameraView(0.75, 0.48, 16)">3D Nghiêng</button>
+          <button class="cam-btn" onclick="setCameraView(0, 1.48, 20)">Từ trên</button>
+          <button class="cam-btn" onclick="setCameraView(0, 0.16, 16)">Ngang</button>
         </div>
         <div id="rankHud" class="rank-hud">⏱ 60.0s · Điểm: 0</div>
         <div id="viewport"></div>
@@ -841,6 +842,7 @@ uav.land()`
 
     // ===== 4B. BỘ DỰNG 4 MẪU UAV 3D CÓ THỂ THAY ĐỔI =====
     const droneGroup = new THREE.Group();
+    droneGroup.scale.setScalar(1.35);
     scene.add(droneGroup);
     let rotors = [];
     let ledMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
@@ -957,7 +959,7 @@ uav.land()`
     scene.add(wpMesh);
 
     // ===== 5. ĐIỀU KHIỂN CAMERA 3D =====
-    const camState = { yaw: 0.75, pitch: 0.5, dist: 20, dragging: false, lastX: 0, lastY: 0 };
+    const camState = { yaw: 0.75, pitch: 0.48, dist: 16, dragging: false, lastX: 0, lastY: 0 };
     function updateCamera() {
       camState.pitch = Math.max(0.08, Math.min(1.5, camState.pitch));
       camState.dist = Math.max(7, Math.min(42, camState.dist));
