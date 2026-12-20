@@ -475,11 +475,11 @@
       <div id="panelCode">
         <div class="toolbar">
           <select id="preset" onchange="loadPreset()">
+            <option value="custom" selected>Tự viết code (Trống)</option>
             <option value="square">Mẫu 1: Bay hình vuông 3D</option>
             <option value="triangle">Mẫu 2: Bay hình tam giác</option>
             <option value="goto">Mẫu 3: Tuần tra tọa độ 3D</option>
             <option value="stair">Mẫu 4: Leo bậc thang cao dần</option>
-            <option value="custom">Tự viết code (Tùy ý)</option>
           </select>
           <button class="btn-run" onclick="runCode()">▶ Chạy code</button>
           <button class="btn-reset" onclick="resetUAV()">↺ Đặt lại</button>
@@ -623,14 +623,7 @@ uav.hover(1)
 uav.home()
 uav.land()`,
 
-      custom: `# Tự viết code điều khiển UAV của bạn ở đây!
-uav.takeoff(4)
-uav.forward(4)
-uav.up(2)
-uav.rotate(90)
-uav.forward(4)
-uav.home()
-uav.land()`
+      custom: ``
     };
 
     const UAV_LABELS = {
